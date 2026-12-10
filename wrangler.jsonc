@@ -1,9 +1,12 @@
-
 {
   "name": "k1-coin-api",
   "main": "src/index.js",
   "compatibility_date": "2026-12-10",
   "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -12,4 +15,3 @@
     }
   ]
 }
-
