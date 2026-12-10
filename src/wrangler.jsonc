@@ -1,0 +1,14 @@
+
+{
+  "name": "k1-coin-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "k1-coin-db",
+      "database_id": "ef5e3910-9db1-486d-946f-413e7a5fd44a"
+    }
+  ]
+}
