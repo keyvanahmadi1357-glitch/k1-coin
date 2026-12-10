@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>K1 COIN</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#f5f1e8;font-family:Tahoma,Arial,sans-serif}
+header{padding:22px 18px;text-align:center;border-bottom:1px solid #40351b}
+.logo{font-size:30px;font-weight:900;letter-spacing:2px;color:#e5bd58}
+.sub{font-size:11px;color:#a99b77;letter-spacing:4px;margin-top:5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px}
+.stat{background:#151515;border:1px solid #40351b;border-radius:12px;padding:13px 5px;text-align:center}
+.stat b{display:block;color:#e5bd58;font-size:20px;margin-bottom:7px}
+.stat span{font-size:10px;color:#aaa}
+main{padding:12px 18px;text-align:center}
+h2{font-size:17px;color:#e5bd58}
+.balance{font-size:35px;font-weight:bold;margin:12px}
+.coin{width:190px;height:190px;border-radius:50%;margin:22px auto;background:radial-gradient(circle at 35% 30%,#ffe9a0,#c99a32 48%,#674711 75%,#17120a 100%);border:7px solid #f0ce75;box-shadow:0 0 35px #b78a2b55,inset 0 0 15px #fff5;display:flex;align-items:center;justify-content:center;color:#171108;font-size:42px;font-weight:900;cursor:pointer;user-select:none;touch-action:manipulation}
+.coin:active{transform:scale(.94)}
+.energy{color:#c9b783;font-size:13px;margin:10px}
+button{background:#d8ad4b;color:#171108;border:0;border-radius:10px;padding:13px 20px;font-weight:bold;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #40351b;display:flex;justify-content:space-around;padding:13px 3px}
+nav button{background:transparent;color:#c9b783;padding:9px 8px;font-size:12px}
+nav button.active{color:#f3ca65}
+.panel{display:none;padding:20px 18px 100px}
+.panel.active{display:block}
+.notice{color:#aaa;font-size:12px;line-height:2;margin:18px}
+.player{background:#171717;border:1px solid #40351b;border-radius:10px;padding:12px;margin:8px 0;text-align:right;font-size:13px}
+footer{height:75px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">♛ K1 COIN ♛</div>
+ <div class="sub">THE GOLDEN EMPIRE</div>
+</header>
+
+<section class="stats">
+ <div class="stat"><b id="total">0</b><span>کل اعضا</span></div>
+ <div class="stat"><b id="active">0</b><span>اعضای فعال</span></div>
+ <div class="stat"><b id="online">0</b><span>آنلاین</span></div>
+</section>
+
+<section id="home" class="panel active">
+ <h2>موجودی سکه‌های شما</h2>
+ <div class="balance" id="balance">0 K1</div>
+ <div class="coin" id="tap">K1</div>
+ <div class="energy">⚡ انرژی: <span id="energy">500</span> / 500</div>
+ <div class="notice" id="message">برای شروع، بازی را از داخل ربات تلگرام باز کنید.</div>
+</section>
+
+<section id="tasks" class="panel">
+ <h2>مأموریت‌ها</h2>
+ <div class="notice">بخش مأموریت‌ها در مرحله بعد فعال خواهد شد.</div>
+</section>
+
+<section id="friends" class="panel">
+ <h2>دعوت از دوستان</h2>
+ <div class="notice">سیستم دعوت دوستان در مرحله بعد فعال خواهد شد.</div>
+</section>
+
+<section id="rank" class="panel">
+ <h2>باشگاه نخبگان</h2>
+ <div id="leaders" class="notice">در حال دریافت رتبه‌بندی...</div>
+</section>
+
+<section id="profile" class="panel">
+ <h2>پروفایل بازیکن</h2>
+ <div class="player" id="playerName">بازیکن: در انتظار ورود</div>
+ <div class="player" id="taps">مجموع ضربه‌ها: 0</div>
+</section>
+<footer></footer>
+
+<nav>
+ <button class="active" data-page="home">خانه</button>
+ <button data-page="tasks">مأموریت‌ها</button>
+ <button data-page="friends">دعوت</button>
+ <button data-page="rank">رتبه‌بندی</button>
+ <button data-page="profile">پروفایل</button>
+</nav>
+
+<script>
+const tg = window.Telegram?.WebApp;
+const API = location.origin;
+let player = null;
+let busy = false;
+
+if(tg){tg.ready();tg.expand();}
+
+async function api(path, body){
+ const options = body ? {
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({initData:tg?.initData || ""})
+ } : {};
+ const response = await fetch(API+path,options);
+ return response.json();
+}
+
+function showMessage(text){
+ document.getElementById("message").textContent=text;
+}
+
+function updatePlayer(data){
+ if(!data)return;
+ player=data;
+ document.getElementById("balance").textContent=data.balance+" K1";
+ document.getElementById("energy").textContent=data.energy;
+ document.getElementById("taps").textContent="مجموع ضربه‌ها: "+data.total_taps;
+}
+
+async function login(){
+ if(!tg?.initData){
+  showMessage("برای ورود، بازی را از داخل ربات تلگرام باز کنید.");
+  return;
+ }
+ try{
+  const result=await api("/api/auth",{});
+  if(result.success){
+   updatePlayer(result.player);
+   document.getElementById("playerName").textContent=
+    "بازیکن: "+(result.player.first_name || "K1 Player");
+   showMessage("به امپراتوری K1 COIN خوش آمدید!");
+   loadStats();
+   loadLeaders();
+   setInterval(()=>api("/api/ping",{}),30000);
+  }else{
+   showMessage("ورود ناموفق بود. دوباره تلاش کنید.");
+  }
+ }catch(e){showMessage("ارتباط با سرور برقرار نشد.");}
+}
+
+async function tapCoin(){
+ if(busy)return;
+ if(!player){showMessage("ابتدا از داخل تلگرام وارد بازی شوید.");return;}
+ if(player.energy<=0){showMessage("انرژی شما تمام شده است.");return;}
+ busy=true;
+ try{
+  const result=await api("/api/tap",{});
+  if(result.success){updatePlayer({...player,...result.player});}
+  else{showMessage(result.error==="No energy left"?"انرژی شما تمام شده است.":"خطا در ثبت سکه.");}
+ }catch(e){showMessage("خطا در ارتباط با سرور.");}
+ busy=false;
+}
+
+async function loadStats(){
+ try{
+  const s=await api("/api/stats");
+  if(s.success){
+   document.getElementById("total").textContent=s.total_members;
+   document.getElementById("active").textContent=s.active_members;
+   document.getElementById("online").textContent=s.online_now;
+  }
+ }catch(e){}
+}
+
+async function loadLeaders(){
+ try{
+  const r=await api("/api/leaderboard");
+  const box=document.getElementById("leaders");
+  if(r.success && r.players.length){
+   box.innerHTML="";
+   r.players.forEach((p,i)=>{
+    const item=document.createElement("div");
+    item.className="player";
+    item.textContent=(i+1)+". "+(p.first_name||"Player")+" — "+p.balance+" K1";
+    box.appendChild(item);
+   });
+  }else{box.textContent="هنوز بازیکنی در رتبه‌بندی ثبت نشده است.";}
+ }catch(e){}
+}
+
+document.getElementById("tap").addEventListener("click",tapCoin);
+
+document.querySelectorAll("nav button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  document.getElementById(button.dataset.page).classList.add("active");
+  button.classList.add("active");
+  if(button.dataset.page==="rank")loadLeaders();
+ });
+});
+
+login();
+</script>
+</body>
+</html>
